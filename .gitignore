@@ -6,7 +6,7 @@ dist
 dist-ssr
 
 # SQLite databases
-backend/data/*.db
+backend/*.db
 
 # Source maps
 *.js.map
