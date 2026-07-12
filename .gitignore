@@ -1,3 +1,20 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+
+# SQLite databases
+backend/data/*.db
+
+# Source maps
+*.js.map
+
+# Environment variables
+.env
+*.local
+
 # Logs
 logs
 *.log
@@ -6,11 +23,6 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
 
 # Editor directories and files
 .vscode/*
