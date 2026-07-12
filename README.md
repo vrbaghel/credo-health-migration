@@ -1,6 +1,12 @@
 # Credo Health: FHIR Migration Tool
 
-ETL + viewer that pulls patients and observations from the [HAPI FHIR R4](https://hapi.fhir.org/baseR4) public sandbox and stores them in a local SQLite database.
+## Background
+
+The starting point for this project is a production-grade migration plan documented in [`PLAN.md`](PLAN.md). It covers the full scope: multi-source ETL pipelines, conflict resolution strategies, rollback procedures, observability, and a phased rollout approach for a real healthcare data migration.
+
+This repository is a **scaled-down, functional implementation** of that plan — scoped to prove out the core ETL loop end-to-end. It pulls patients and observations from the [HAPI FHIR R4](https://hapi.fhir.org/baseR4) public sandbox, stores them in a local SQLite database, and exposes a minimal React viewer. Things deliberately left out of this version (no pagination beyond `_count=20`, no auth, no production logging) are noted in `PLAN.md` and in the [What's next](#whats-next) section below.
+
+---
 
 **Requires Node 18+**
 
