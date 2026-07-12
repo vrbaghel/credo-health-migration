@@ -14,6 +14,7 @@ export interface MappedObservation {
   metric_name: string | null;
   value: number | null;
   unit: string | null;
+  value_text: string | null;
   recorded_at: string | null;
 }
 
@@ -43,15 +44,21 @@ export function mapPatient(fhirPatient: Record<string, unknown>): MappedPatient 
 
 /**
  * Flattens a FHIR R4 Observation resource into the internal schema.
- * Returns `null` when `valueQuantity` is absent so the caller can skip
- * non-numeric observations (e.g. coded values, free-text notes).
+ * Handles three FHIR value types:
+ *   - `valueQuantity`      → numeric `value` + `unit`
+ *   - `valueCodeableConcept` → coded label stored in `value_text`
+ *   - `valueString`        → free-text stored in `value_text`
+ * Returns `null` only when none of these value types are present.
  */
 export function mapObservation(
   fhirObs: Record<string, unknown>,
   patientId: string,
 ): MappedObservation | null {
   const valueQuantity = fhirObs.valueQuantity as Record<string, unknown> | undefined;
-  if (!valueQuantity) return null;
+  const valueCodeableConcept = fhirObs.valueCodeableConcept as Record<string, unknown> | undefined;
+  const valueString = typeof fhirObs.valueString === 'string' ? fhirObs.valueString : undefined;
+
+  if (!valueQuantity && !valueCodeableConcept && valueString === undefined) return null;
 
   // Prefer the human-readable `coding[0].display`; fall back to `code.text`.
   const coding = Array.isArray(
@@ -67,12 +74,26 @@ export function mapObservation(
         ? ((fhirObs.code as Record<string, unknown>).text as string)
         : null;
 
+  // Resolve the human-readable label for a valueCodeableConcept.
+  let value_text: string | null = null;
+  if (valueCodeableConcept) {
+    const ccText = typeof valueCodeableConcept.text === 'string' ? valueCodeableConcept.text : null;
+    const ccCoding = Array.isArray(valueCodeableConcept.coding)
+      ? (valueCodeableConcept.coding as Record<string, unknown>[])[0]
+      : undefined;
+    const ccDisplay = typeof ccCoding?.display === 'string' ? ccCoding.display : null;
+    value_text = ccText ?? ccDisplay;
+  } else if (valueString !== undefined) {
+    value_text = valueString;
+  }
+
   return {
     legacy_obs_id: fhirObs.id as string,
     patient_id: patientId,
     metric_name: metricName,
-    value: typeof valueQuantity.value === 'number' ? valueQuantity.value : null,
-    unit: typeof valueQuantity.unit === 'string' ? valueQuantity.unit : null,
+    value: valueQuantity && typeof valueQuantity.value === 'number' ? valueQuantity.value : null,
+    unit: valueQuantity && typeof valueQuantity.unit === 'string' ? valueQuantity.unit : null,
+    value_text,
     // `effectiveDateTime` is an ISO-8601 string; stored verbatim as TEXT in SQLite.
     recorded_at: typeof fhirObs.effectiveDateTime === 'string' ? fhirObs.effectiveDateTime : null,
   };

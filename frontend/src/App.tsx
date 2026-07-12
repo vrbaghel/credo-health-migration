@@ -14,10 +14,11 @@ interface Observation {
   id: string;
   legacy_obs_id: string;
   patient_id: string;
-  metric_name: string;
-  value: number;
-  unit: string;
-  recorded_at: string;
+  metric_name: string | null;
+  value: number | null;
+  unit: string | null;
+  value_text: string | null;
+  recorded_at: string | null;
 }
 
 function App() {
@@ -134,10 +135,10 @@ function App() {
                 <tbody>
                   {observations.map((o) => (
                     <tr key={o.id}>
-                      <td>{o.metric_name}</td>
-                      <td>{o.value}</td>
-                      <td>{o.unit}</td>
-                      <td>{o.recorded_at}</td>
+                      <td>{o.metric_name ?? '—'}</td>
+                      <td>{o.value !== null ? o.value : (o.value_text ?? '—')}</td>
+                      <td>{o.unit ?? '—'}</td>
+                      <td>{o.recorded_at ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -42,6 +42,25 @@ const fhirObservationNoQuantity: Record<string, unknown> = {
   code: { coding: [{ display: 'Pregnancy status' }] },
 };
 
+const fhirObservationCodeableConcept: Record<string, unknown> = {
+  resourceType: 'Observation',
+  id: 'obs-004',
+  code: { coding: [{ display: 'Pregnancy status' }], text: 'Pregnancy status' },
+  valueCodeableConcept: {
+    coding: [{ system: 'http://snomed.info/sct', code: '77386006', display: 'Pregnant' }],
+    text: 'Pregnant',
+  },
+  effectiveDateTime: '2024-06-01T10:00:00Z',
+};
+
+const fhirObservationString: Record<string, unknown> = {
+  resourceType: 'Observation',
+  id: 'obs-005',
+  code: { text: 'Clinical note' },
+  valueString: 'Patient reports mild fatigue.',
+  effectiveDateTime: '2024-06-02T08:00:00Z',
+};
+
 // ---------------------------------------------------------------------------
 // mapPatient
 // ---------------------------------------------------------------------------
@@ -106,6 +125,7 @@ describe('mapObservation', () => {
       metric_name: 'Heart rate',
       value: 72,
       unit: 'beats/min',
+      value_text: null,
       recorded_at: '2024-01-15T09:30:00Z',
     });
   });
@@ -121,7 +141,7 @@ describe('mapObservation', () => {
     expect(result!.metric_name).toBe('Blood Pressure');
   });
 
-  it('returns null when valueQuantity is absent', () => {
+  it('returns null when no value of any kind is present', () => {
     const result = mapObservation(fhirObservationNoQuantity, PATIENT_ID);
     expect(result).toBeNull();
   });
@@ -129,6 +149,37 @@ describe('mapObservation', () => {
   it('returns null for an empty observation object', () => {
     const result = mapObservation({ id: 'obs-empty' }, PATIENT_ID);
     expect(result).toBeNull();
+  });
+
+  it('maps a valueCodeableConcept observation into value_text', () => {
+    const result = mapObservation(fhirObservationCodeableConcept, PATIENT_ID);
+
+    expect(result).not.toBeNull();
+    expect(result!.value).toBeNull();
+    expect(result!.unit).toBeNull();
+    expect(result!.value_text).toBe('Pregnant');
+    expect(result!.metric_name).toBe('Pregnancy status');
+    expect(result!.recorded_at).toBe('2024-06-01T10:00:00Z');
+  });
+
+  it('prefers valueCodeableConcept.text over coding display', () => {
+    const result = mapObservation(fhirObservationCodeableConcept, PATIENT_ID);
+    expect(result!.value_text).toBe('Pregnant');
+  });
+
+  it('maps a valueString observation into value_text', () => {
+    const result = mapObservation(fhirObservationString, PATIENT_ID);
+
+    expect(result).not.toBeNull();
+    expect(result!.value).toBeNull();
+    expect(result!.unit).toBeNull();
+    expect(result!.value_text).toBe('Patient reports mild fatigue.');
+    expect(result!.metric_name).toBe('Clinical note');
+  });
+
+  it('does not include nested valueCodeableConcept property on mapped result', () => {
+    const result = mapObservation(fhirObservationCodeableConcept, PATIENT_ID);
+    expect(result).not.toHaveProperty('valueCodeableConcept');
   });
 
   it('stores recorded_at as the verbatim effectiveDateTime string', () => {

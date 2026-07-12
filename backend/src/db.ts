@@ -22,8 +22,16 @@ db.exec(`
     metric_name   TEXT,
     value         REAL,
     unit          TEXT,
+    value_text    TEXT,
     recorded_at   TEXT
   );
 `);
+
+// Migrate existing databases that predate the value_text column.
+try {
+  db.exec(`ALTER TABLE observations ADD COLUMN value_text TEXT`);
+} catch {
+  // Column already exists — safe to ignore.
+}
 
 export default db;

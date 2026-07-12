@@ -17,7 +17,7 @@ app.get('/api/patients/:id/observations', (req: Request, res: Response) => {
   const { id } = req.params;
   const observations = db
     .prepare(
-      'SELECT id, legacy_obs_id, patient_id, metric_name, value, unit, recorded_at FROM observations WHERE patient_id = ?',
+      'SELECT id, legacy_obs_id, patient_id, metric_name, value, unit, value_text, recorded_at FROM observations WHERE patient_id = ?',
     )
     .all(id);
   res.json(observations);

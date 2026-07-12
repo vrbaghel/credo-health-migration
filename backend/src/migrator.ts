@@ -34,10 +34,10 @@ const upsertPatient = db.prepare<
  * Duplicate FHIR Observation ids from repeat migrations are silently dropped.
  */
 const insertObservation = db.prepare<
-  [string, string, string, string | null, number | null, string | null, string | null]
+  [string, string, string, string | null, number | null, string | null, string | null, string | null]
 >(`
-  INSERT INTO observations (id, legacy_obs_id, patient_id, metric_name, value, unit, recorded_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?)
+  INSERT INTO observations (id, legacy_obs_id, patient_id, metric_name, value, unit, value_text, recorded_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT(legacy_obs_id) DO NOTHING
 `);
 
@@ -77,10 +77,8 @@ export async function runMigration(): Promise<{ patients: number; observations: 
         // Search by the FHIR resource id, not the internal UUID.
         `/Observation?subject=Patient/${mapped.legacy_id}&_count=20`,
       );
-      const obsEntries = obsBundle.data.entry ?? [];
 
-      for (const obsEntry of obsEntries) {
-        // mapObservation returns null for non-numeric observations (no valueQuantity).
+      for (const obsEntry of obsBundle.data.entry ?? []) {
         const mappedObs = mapObservation(obsEntry.resource, storedPatientId);
         if (!mappedObs) continue;
 
@@ -91,6 +89,7 @@ export async function runMigration(): Promise<{ patients: number; observations: 
           mappedObs.metric_name,
           mappedObs.value,
           mappedObs.unit,
+          mappedObs.value_text,
           mappedObs.recorded_at,
         );
         observationCount++;
